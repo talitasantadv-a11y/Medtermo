@@ -1,4 +1,29 @@
+import fs from "fs";
 import { BlocoRenderizado } from "../termo/builder";
+
+const EXTENSOES_MIME: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
+
+function montarHtmlEvidencia(evidenciaAbsolutePath?: string | null): string {
+  if (!evidenciaAbsolutePath || !fs.existsSync(evidenciaAbsolutePath)) return "";
+
+  try {
+    const extensao = evidenciaAbsolutePath.slice(evidenciaAbsolutePath.lastIndexOf(".")).toLowerCase();
+    const mime = EXTENSOES_MIME[extensao] || "image/png";
+    const base64 = fs.readFileSync(evidenciaAbsolutePath).toString("base64");
+    return `
+      <div class="evidencia">
+        <h2>Anexo — Evidência</h2>
+        <img src="data:${mime};base64,${base64}" alt="Evidência anexada" />
+      </div>`;
+  } catch {
+    return "";
+  }
+}
 
 function escapeHtml(texto: string): string {
   return texto
@@ -97,8 +122,11 @@ function renderizarBloco(bloco: BlocoRenderizado): string {
   }
 }
 
-export function renderizarHtmlTermo(blocos: BlocoRenderizado[]): string {
-  const corpo = blocos.map(renderizarBloco).join("\n");
+export function renderizarHtmlTermo(
+  blocos: BlocoRenderizado[],
+  evidenciaAbsolutePath?: string | null
+): string {
+  const corpo = blocos.map(renderizarBloco).join("\n") + montarHtmlEvidencia(evidenciaAbsolutePath);
 
   return `<!doctype html>
 <html lang="pt-BR">
@@ -155,6 +183,15 @@ export function renderizarHtmlTermo(blocos: BlocoRenderizado[]): string {
   .assinatura { margin-top: 36px; }
   .linha-assinatura { margin-top: 48px; text-align: center; }
   .linha-assinatura p { margin: 2px 0; }
+  .evidencia { margin-top: 28px; }
+  .evidencia h2 {
+    font-size: 12pt;
+    text-transform: uppercase;
+    border-bottom: 1px solid #999;
+    padding-bottom: 2px;
+    margin-bottom: 10px;
+  }
+  .evidencia img { max-width: 100%; max-height: 500px; display: block; margin: 0 auto; }
 </style>
 </head>
 <body>

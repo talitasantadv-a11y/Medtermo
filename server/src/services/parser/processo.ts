@@ -1,6 +1,7 @@
 import { extrairCnjDoTexto, formatarCnj, validarCnj } from "./cnj";
 import { extrairDocumentosDoTexto, validarCpf } from "./cpf";
 import { extrairOabsDoTexto } from "./oab";
+import { extrairEmailsDoTexto, extrairTelefonesDoTexto } from "./contato";
 
 export type Confianca = "alta" | "media" | "baixa";
 
@@ -16,6 +17,8 @@ export interface ParteExtraida {
   /** CPF ou CNPJ (partes podem ser pessoa física ou jurídica, ex: Fazenda Pública). */
   cpf?: string;
   cpfValido?: boolean;
+  telefone?: string;
+  email?: string;
   advogadoNome?: string;
   advogadoOab?: string;
   confianca: Confianca;
@@ -251,11 +254,26 @@ function extrairPartes(linhas: string[]): ParteExtraida[] {
     if (linhaAdvMatch) advogadoNome = linhaAdvMatch[1].trim().replace(/\s{2,}/g, " ");
     if (oabs[0]) advogadoOab = oabs[0].valor;
 
+    // procura telefone/e-mail na linha da parte e nas 5 seguintes (dados de contato
+    // costumam vir logo após o nome, antes do bloco de advogado)
+    const janelaContato = [
+      linha,
+      linhas[i + 1] || "",
+      linhas[i + 2] || "",
+      linhas[i + 3] || "",
+      linhas[i + 4] || "",
+      linhas[i + 5] || "",
+    ].join(" ");
+    const telefone = extrairTelefonesDoTexto(janelaContato)[0];
+    const email = extrairEmailsDoTexto(janelaContato)[0];
+
     partes.push({
       polo,
       nomeCompleto: nomeLimpo,
       cpf: documento?.valor,
       cpfValido: documento ? documento.valido : undefined,
+      telefone,
+      email,
       advogadoNome,
       advogadoOab,
       confianca: documento || advogadoOab ? "alta" : "media",

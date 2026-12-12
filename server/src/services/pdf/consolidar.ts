@@ -54,6 +54,8 @@ export function consolidarDadosExtraidos(
           ...existente,
           cpf: existente.cpf || parte.cpf,
           cpfValido: existente.cpf ? existente.cpfValido : parte.cpfValido,
+          telefone: existente.telefone || parte.telefone,
+          email: existente.email || parte.email,
           advogadoNome: existente.advogadoNome || parte.advogadoNome,
           advogadoOab: existente.advogadoOab || parte.advogadoOab,
         });

@@ -186,6 +186,7 @@ export default function NovaMediacao() {
     local?: string;
     modalidade: "presencial" | "virtual";
     plataformaVirtual?: string;
+    linkReuniao?: string;
     presencas: Record<string, boolean>;
   }) {
     if (!processo) return;

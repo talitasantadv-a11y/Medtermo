@@ -7,7 +7,7 @@ import modeloRoutes from "./routes/modelos";
 import processoRoutes from "./routes/processos";
 import sessaoRoutes from "./routes/sessoes";
 import cejuscRoutes from "./routes/cejuscs";
-import { UPLOAD_DIR } from "./middleware/upload";
+import { EVIDENCIAS_DIR, UPLOAD_DIR } from "./middleware/upload";
 
 /**
  * Monta a aplicação Express. Usado tanto pelo servidor "web" normal
@@ -29,9 +29,11 @@ export function createApp(options?: { clientDistPath?: string }) {
   app.use("/api/cejuscs", cejuscRoutes);
 
   // Arquivos enviados pelo usuário que precisam ser exibidos no navegador
-  // (ex: logomarca do CEJUSC). PDFs de processo NÃO ficam aqui expostos —
-  // esses são lidos apenas internamente pelo servidor.
+  // (ex: logomarca do CEJUSC, print/evidência anexada à sessão). PDFs de
+  // processo NÃO ficam aqui expostos — esses são lidos apenas internamente
+  // pelo servidor.
   app.use("/uploads/logos", express.static(path.join(UPLOAD_DIR, "logos")));
+  app.use("/uploads/evidencias", express.static(EVIDENCIAS_DIR));
 
   const clientDistPath = options?.clientDistPath;
   if (clientDistPath && fs.existsSync(clientDistPath)) {

@@ -12,6 +12,7 @@ export interface CriarSessaoPayload {
   local?: string;
   modalidade: "presencial" | "virtual";
   plataformaVirtual?: string;
+  linkReuniao?: string;
   presencas?: Record<string, boolean>;
 }
 
@@ -83,4 +84,30 @@ export async function baixarDocxSessao(id: number, nomeArquivoSugerido: string):
     nomeArquivoSugerido,
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   );
+}
+
+export async function listarAgenda(data?: string): Promise<{ data: string; sessoes: Sessao[] }> {
+  const { data: resposta } = await api.get<{ data: string; sessoes: Sessao[] }>("/sessoes/agenda", {
+    params: data ? { data } : undefined,
+  });
+  return resposta;
+}
+
+export async function enviarEvidencia(sessaoId: number, arquivo: File): Promise<Sessao> {
+  const formData = new FormData();
+  formData.append("arquivo", arquivo);
+  const { data } = await api.post<{ sessao: Sessao }>(`/sessoes/${sessaoId}/evidencia`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data.sessao;
+}
+
+export async function removerEvidencia(sessaoId: number): Promise<Sessao> {
+  const { data } = await api.delete<{ sessao: Sessao }>(`/sessoes/${sessaoId}/evidencia`);
+  return data.sessao;
+}
+
+export function urlDaEvidencia(sessao?: Pick<Sessao, "evidenciaPath"> | null): string | null {
+  if (!sessao?.evidenciaPath) return null;
+  return `/uploads/${sessao.evidenciaPath}`;
 }

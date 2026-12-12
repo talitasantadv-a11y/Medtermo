@@ -15,6 +15,8 @@ interface ParteEstado extends CampoEstado {
   polo: "requerente" | "requerido";
   cpf: string;
   cpfExtraido: boolean;
+  telefone: string;
+  email: string;
   advogadoNome: string;
   advogadoOab: string;
   isPreposto: boolean;
@@ -53,6 +55,8 @@ export function RevisaoDados({ dadosExtraidos, dadosCnj, partesIniciais, onDados
           polo: p.polo,
           valor: p.nomeCompleto,
           cpf: p.cpf || "",
+          telefone: p.telefone || "",
+          email: p.email || "",
           advogadoNome: p.advogadoNome || "",
           advogadoOab: p.advogadoOab || "",
           isPreposto: p.isPreposto || false,
@@ -99,6 +103,8 @@ export function RevisaoDados({ dadosExtraidos, dadosCnj, partesIniciais, onDados
             polo: p.polo,
             valor: p.nomeCompleto,
             cpf: p.cpf || "",
+            telefone: p.telefone || "",
+            email: p.email || "",
             advogadoNome: p.advogadoNome || "",
             advogadoOab: p.advogadoOab || "",
             isPreposto: false,
@@ -151,6 +157,8 @@ export function RevisaoDados({ dadosExtraidos, dadosCnj, partesIniciais, onDados
           polo: p.polo,
           nomeCompleto: p.valor,
           cpf: p.cpf || undefined,
+          telefone: p.telefone || undefined,
+          email: p.email || undefined,
           advogadoNome: p.advogadoNome || undefined,
           advogadoOab: p.advogadoOab || undefined,
           isPreposto: p.isPreposto,
@@ -168,7 +176,18 @@ export function RevisaoDados({ dadosExtraidos, dadosCnj, partesIniciais, onDados
   function adicionarParte(polo: "requerente" | "requerido") {
     setPartes((atual) => [
       ...atual,
-      { polo, valor: "", cpf: "", advogadoNome: "", advogadoOab: "", isPreposto: false, extraido: false, cpfExtraido: false },
+      {
+        polo,
+        valor: "",
+        cpf: "",
+        telefone: "",
+        email: "",
+        advogadoNome: "",
+        advogadoOab: "",
+        isPreposto: false,
+        extraido: false,
+        cpfExtraido: false,
+      },
     ]);
   }
 
@@ -284,6 +303,32 @@ export function RevisaoDados({ dadosExtraidos, dadosCnj, partesIniciais, onDados
                           </label>
                         </div>
                       )}
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="label flex items-center gap-2">
+                          Telefone
+                          {p.extraido && p.telefone && <BadgeExtraidoDoPdf />}
+                        </label>
+                        <input
+                          className={`input ${p.extraido && p.telefone ? "input-extraido" : ""}`}
+                          value={p.telefone}
+                          placeholder="(65) 99999-9999"
+                          onChange={(e) => atualizarParte(indice, "telefone", e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className="label flex items-center gap-2">
+                          E-mail
+                          {p.extraido && p.email && <BadgeExtraidoDoPdf />}
+                        </label>
+                        <input
+                          className={`input ${p.extraido && p.email ? "input-extraido" : ""}`}
+                          value={p.email}
+                          placeholder="nome@exemplo.com.br"
+                          onChange={(e) => atualizarParte(indice, "email", e.target.value)}
+                        />
+                      </div>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>

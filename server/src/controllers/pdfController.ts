@@ -67,7 +67,11 @@ async function montarTermoParaExportacao(id: number, usuarioId: number) {
       }
     : null;
 
-  return { sessao, termo: termo as BlocoRenderizado[], cejusc };
+  const evidenciaAbsolutePath = sessao.evidenciaPath
+    ? path.join(UPLOAD_DIR, sessao.evidenciaPath)
+    : null;
+
+  return { sessao, termo: termo as BlocoRenderizado[], cejusc, evidenciaAbsolutePath };
 }
 
 function nomeArquivoBase(numeroCnj: string, id: number): string {
@@ -77,8 +81,8 @@ function nomeArquivoBase(numeroCnj: string, id: number): string {
 export async function gerarPdfSessao(req: Request, res: Response) {
   const id = Number(req.params.id);
   try {
-    const { sessao, termo } = await montarTermoParaExportacao(id, req.usuario!.id);
-    const html = renderizarHtmlTermo(termo);
+    const { sessao, termo, evidenciaAbsolutePath } = await montarTermoParaExportacao(id, req.usuario!.id);
+    const html = renderizarHtmlTermo(termo, evidenciaAbsolutePath);
     const pdfBuffer = await gerarPdfDeHtml(html);
 
     await prisma.sessao.update({ where: { id }, data: { status: "finalizado" } });
@@ -99,8 +103,8 @@ export async function gerarPdfSessao(req: Request, res: Response) {
 export async function gerarDocxSessao(req: Request, res: Response) {
   const id = Number(req.params.id);
   try {
-    const { sessao, termo, cejusc } = await montarTermoParaExportacao(id, req.usuario!.id);
-    const docxBuffer = await gerarDocxDoTermo(termo, cejusc);
+    const { sessao, termo, cejusc, evidenciaAbsolutePath } = await montarTermoParaExportacao(id, req.usuario!.id);
+    const docxBuffer = await gerarDocxDoTermo(termo, cejusc, evidenciaAbsolutePath);
 
     await prisma.sessao.update({ where: { id }, data: { status: "finalizado" } });
 

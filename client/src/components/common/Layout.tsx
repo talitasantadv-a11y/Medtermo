@@ -26,6 +26,9 @@ export function Layout({ children }: { children: ReactNode }) {
               <NavLink to="/" end className={linkClasses}>
                 Painel
               </NavLink>
+              <NavLink to="/agenda" className={linkClasses}>
+                Agenda
+              </NavLink>
               <NavLink to="/modelos" className={linkClasses}>
                 Modelos
               </NavLink>
@@ -46,9 +49,12 @@ export function Layout({ children }: { children: ReactNode }) {
             </button>
           </div>
         </div>
-        <nav className="flex gap-1 border-t border-neutral-100 px-4 py-1.5 sm:hidden">
+        <nav className="flex gap-1 overflow-x-auto border-t border-neutral-100 px-4 py-1.5 sm:hidden">
           <NavLink to="/" end className={linkClasses}>
             Painel
+          </NavLink>
+          <NavLink to="/agenda" className={linkClasses}>
+            Agenda
           </NavLink>
           <NavLink to="/modelos" className={linkClasses}>
             Modelos

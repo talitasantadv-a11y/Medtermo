@@ -224,6 +224,40 @@ function montarCabecalho(cejusc?: InfoCejuscParaDocx | null): Header | undefined
   }
 }
 
+function montarEvidencia(evidenciaAbsolutePath?: string | null): Paragraph[] {
+  if (!evidenciaAbsolutePath || !fs.existsSync(evidenciaAbsolutePath)) return [];
+
+  try {
+    const buffer = fs.readFileSync(evidenciaAbsolutePath);
+    const dimensoes = sizeOf(buffer);
+    const larguraMaxima = 400; // pontos
+    const largura = Math.min(larguraMaxima, dimensoes.width || larguraMaxima);
+    const altura = dimensoes.width
+      ? largura * ((dimensoes.height || dimensoes.width) / dimensoes.width)
+      : largura;
+
+    return [
+      new Paragraph({ text: "", spacing: { before: 360 } }),
+      new Paragraph({
+        spacing: { after: 120 },
+        children: [new TextRun({ text: "ANEXO — EVIDÊNCIA", bold: true })],
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children: [
+          new ImageRun({
+            type: (dimensoes.type === "png" ? "png" : "jpg") as "png" | "jpg",
+            data: buffer,
+            transformation: { width: largura, height: altura },
+          }),
+        ],
+      }),
+    ];
+  } catch {
+    return [];
+  }
+}
+
 function montarRodape(cejusc?: InfoCejuscParaDocx | null): Footer | undefined {
   const linhas = [cejusc?.nome, cejusc?.endereco, [cejusc?.telefone, cejusc?.email].filter(Boolean).join(" — ")]
     .filter((linha): linha is string => !!linha && linha.trim().length > 0);
@@ -243,9 +277,10 @@ function montarRodape(cejusc?: InfoCejuscParaDocx | null): Footer | undefined {
 
 export async function gerarDocxDoTermo(
   blocos: BlocoRenderizado[],
-  cejusc?: InfoCejuscParaDocx | null
+  cejusc?: InfoCejuscParaDocx | null,
+  evidenciaAbsolutePath?: string | null
 ): Promise<Buffer> {
-  const children = blocos.flatMap(renderizarBloco);
+  const children = [...blocos.flatMap(renderizarBloco), ...montarEvidencia(evidenciaAbsolutePath)];
 
   const documento = new Document({
     styles: {

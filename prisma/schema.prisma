@@ -95,6 +95,8 @@ model Parte {
   polo          String // requerente | requerido
   nomeCompleto  String   @map("nome_completo")
   cpf           String?
+  telefone      String?
+  email         String?
   advogadoNome  String?  @map("advogado_nome")
   advogadoOab   String?  @map("advogado_oab")
   isPreposto    Boolean  @default(false) @map("is_preposto")
@@ -115,6 +117,8 @@ model Sessao {
   local               String?
   modalidade          String // presencial | virtual
   plataformaVirtual   String?   @map("plataforma_virtual")
+  linkReuniao         String?   @map("link_reuniao")
+  evidenciaPath       String?   @map("evidencia_path")
   presencas           String?
   resultado           String? // acordo_total | acordo_parcial | sem_acordo | reagendamento | ausencia_requerente | ausencia_requerido
   termosAcordo        String?   @map("termos_acordo")

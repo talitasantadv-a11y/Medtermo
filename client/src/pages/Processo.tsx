@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Processo as ProcessoType } from "../types";
+import { Parte, Processo as ProcessoType } from "../types";
 import { excluirProcesso, obterProcesso } from "../services/processoService";
-import { baixarDocxSessao, baixarPdfSessao } from "../services/sessaoService";
+import {
+  baixarDocxSessao,
+  baixarPdfSessao,
+  enviarEvidencia,
+  removerEvidencia,
+  urlDaEvidencia,
+} from "../services/sessaoService";
 import { mensagemErro } from "../services/api";
 import { Spinner } from "../components/common/Spinner";
 import { BadgeStatusSessao } from "../components/common/Badge";
 import { LABELS_RESULTADO, ResultadoSessao } from "../types/termo";
 import { formatarDataBr } from "../utils/formatacao";
+import { gerarLinkWhatsapp, mensagemLembreteSessao } from "../utils/whatsapp";
 
 export default function Processo() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +25,7 @@ export default function Processo() {
   const [baixando, setBaixando] = useState<number | null>(null);
   const [baixandoDocx, setBaixandoDocx] = useState<number | null>(null);
   const [excluindo, setExcluindo] = useState(false);
+  const [enviandoEvidencia, setEnviandoEvidencia] = useState<number | null>(null);
 
   async function carregar() {
     if (!id) return;
@@ -74,6 +82,47 @@ export default function Processo() {
   const requerentes = processo.partes.filter((p) => p.polo === "requerente");
   const requeridos = processo.partes.filter((p) => p.polo === "requerido");
   const temSessaoFinalizada = (processo.sessoes || []).some((s) => s.status === "finalizado");
+  const proximaSessao = (processo.sessoes || []).find((s) => s.status !== "finalizado");
+
+  function linkLembreteWhatsapp(parte: Parte): string | null {
+    if (!parte.telefone) return null;
+    const mensagem = proximaSessao
+      ? mensagemLembreteSessao({
+          nomeParte: parte.nomeCompleto,
+          numeroCnj: processo!.numeroCnj,
+          dataFormatada: formatarDataBr(proximaSessao.dataSessao),
+          horario: proximaSessao.horarioInicio,
+          local: proximaSessao.local || "",
+        })
+      : `Olá, ${parte.nomeCompleto}! Este é um lembrete sobre o processo nº ${processo!.numeroCnj}.`;
+    return gerarLinkWhatsapp(parte.telefone, mensagem);
+  }
+
+  async function handleEnviarEvidencia(sessaoId: number, arquivo: File) {
+    setEnviandoEvidencia(sessaoId);
+    try {
+      await enviarEvidencia(sessaoId, arquivo);
+      toast.success("Evidência anexada.");
+      await carregar();
+    } catch (erro) {
+      toast.error(mensagemErro(erro));
+    } finally {
+      setEnviandoEvidencia(null);
+    }
+  }
+
+  async function handleRemoverEvidencia(sessaoId: number) {
+    setEnviandoEvidencia(sessaoId);
+    try {
+      await removerEvidencia(sessaoId);
+      toast.success("Evidência removida.");
+      await carregar();
+    } catch (erro) {
+      toast.error(mensagemErro(erro));
+    } finally {
+      setEnviandoEvidencia(null);
+    }
+  }
 
   async function handleExcluir() {
     if (!processo) return;
@@ -127,27 +176,51 @@ export default function Processo() {
         <div className="card">
           <h2 className="mb-2 text-sm font-semibold uppercase text-neutral-500">Requerente(s)</h2>
           {requerentes.map((p, i) => (
-            <p key={i} className="text-sm text-neutral-700">
-              {p.nomeCompleto} {p.cpf && <span className="text-neutral-400">— {p.cpf}</span>}
+            <div key={i} className="mb-2 text-sm text-neutral-700 last:mb-0">
+              <p>
+                {p.nomeCompleto} {p.cpf && <span className="text-neutral-400">— {p.cpf}</span>}
+              </p>
               {p.advogadoNome && (
                 <span className="block text-xs text-neutral-400">
                   Adv.: {p.advogadoNome} {p.advogadoOab && `(OAB ${p.advogadoOab})`}
                 </span>
               )}
-            </p>
+              {linkLembreteWhatsapp(p) && (
+                <a
+                  href={linkLembreteWhatsapp(p)!}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:underline"
+                >
+                  Enviar lembrete por WhatsApp
+                </a>
+              )}
+            </div>
           ))}
         </div>
         <div className="card">
           <h2 className="mb-2 text-sm font-semibold uppercase text-neutral-500">Requerido(s)</h2>
           {requeridos.map((p, i) => (
-            <p key={i} className="text-sm text-neutral-700">
-              {p.nomeCompleto} {p.cpf && <span className="text-neutral-400">— {p.cpf}</span>}
+            <div key={i} className="mb-2 text-sm text-neutral-700 last:mb-0">
+              <p>
+                {p.nomeCompleto} {p.cpf && <span className="text-neutral-400">— {p.cpf}</span>}
+              </p>
               {p.advogadoNome && (
                 <span className="block text-xs text-neutral-400">
                   Adv.: {p.advogadoNome} {p.advogadoOab && `(OAB ${p.advogadoOab})`}
                 </span>
               )}
-            </p>
+              {linkLembreteWhatsapp(p) && (
+                <a
+                  href={linkLembreteWhatsapp(p)!}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:underline"
+                >
+                  Enviar lembrete por WhatsApp
+                </a>
+              )}
+            </div>
           ))}
         </div>
       </div>
@@ -164,14 +237,62 @@ export default function Processo() {
                   <p className="text-sm font-medium text-neutral-800">
                     {formatarDataBr(s.dataSessao)} às {s.horarioInicio} — {s.modelo?.nome}
                   </p>
-                  <div className="mt-1 flex items-center gap-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
                     <BadgeStatusSessao status={s.status} />
                     {s.resultado && (
                       <span className="badge bg-neutral-100 text-neutral-600">
                         {LABELS_RESULTADO[s.resultado as ResultadoSessao]}
                       </span>
                     )}
+                    {s.linkReuniao && (
+                      <a
+                        href={s.linkReuniao}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-medium text-brand-700 hover:underline"
+                      >
+                        Link da videochamada
+                      </a>
+                    )}
                   </div>
+                  {s.status !== "finalizado" && (
+                    <div className="mt-2 flex items-center gap-2 text-xs">
+                      {s.evidenciaPath ? (
+                        <>
+                          <a
+                            href={urlDaEvidencia(s) || "#"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-brand-700 hover:underline"
+                          >
+                            Ver evidência anexada
+                          </a>
+                          <button
+                            className="text-neutral-400 hover:text-red-600"
+                            onClick={() => handleRemoverEvidencia(s.id)}
+                            disabled={enviandoEvidencia === s.id}
+                          >
+                            remover
+                          </button>
+                        </>
+                      ) : (
+                        <label className="cursor-pointer font-medium text-neutral-500 hover:underline">
+                          {enviandoEvidencia === s.id ? "Enviando..." : "+ Anexar print/evidência"}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            disabled={enviandoEvidencia === s.id}
+                            onChange={(e) => {
+                              const arquivo = e.target.files?.[0];
+                              if (arquivo) handleEnviarEvidencia(s.id, arquivo);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {s.status === "finalizado" && (
                   <div className="flex gap-2">

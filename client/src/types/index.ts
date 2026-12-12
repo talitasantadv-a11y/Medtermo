@@ -42,6 +42,8 @@ export interface Parte {
   polo: Polo;
   nomeCompleto: string;
   cpf?: string | null;
+  telefone?: string | null;
+  email?: string | null;
   advogadoNome?: string | null;
   advogadoOab?: string | null;
   isPreposto?: boolean;
@@ -75,6 +77,8 @@ export interface Sessao {
   local?: string | null;
   modalidade: Modalidade;
   plataformaVirtual?: string | null;
+  linkReuniao?: string | null;
+  evidenciaPath?: string | null;
   presencas?: Record<string, boolean> | null;
   resultado?: ResultadoSessao | null;
   termosAcordo?: string | null;
@@ -97,6 +101,8 @@ export interface ParteExtraida {
   nomeCompleto: string;
   cpf?: string;
   cpfValido?: boolean;
+  telefone?: string;
+  email?: string;
   advogadoNome?: string;
   advogadoOab?: string;
   confianca: "alta" | "media" | "baixa";

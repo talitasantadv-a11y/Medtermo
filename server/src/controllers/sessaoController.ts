@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { Request, Response } from "express";
 import { z } from "zod";
 import { prisma } from "../utils/prisma";
@@ -7,6 +9,7 @@ import {
   montarTermo,
 } from "../services/termo/builder";
 import { deJson, paraJson } from "../utils/json";
+import { EVIDENCIAS_DIR } from "../middleware/upload";
 
 const RESULTADOS = [
   "acordo_total",
@@ -26,6 +29,7 @@ const criarSessaoSchema = z.object({
   local: z.string().optional().nullable(),
   modalidade: z.enum(["presencial", "virtual"]),
   plataformaVirtual: z.string().optional().nullable(),
+  linkReuniao: z.string().optional().nullable(),
   presencas: z.record(z.boolean()).optional(),
 });
 
@@ -36,6 +40,7 @@ const atualizarSessaoSchema = z.object({
   local: z.string().optional().nullable(),
   modalidade: z.enum(["presencial", "virtual"]).optional(),
   plataformaVirtual: z.string().optional().nullable(),
+  linkReuniao: z.string().optional().nullable(),
   presencas: z.record(z.boolean()).optional(),
   resultado: z.enum(RESULTADOS).optional().nullable(),
   termosAcordo: z.string().optional().nullable(),
@@ -106,6 +111,7 @@ export async function criarSessao(req: Request, res: Response) {
       local: dados.local || null,
       modalidade: dados.modalidade,
       plataformaVirtual: dados.plataformaVirtual || null,
+      linkReuniao: dados.linkReuniao || null,
       presencas: paraJson(dados.presencas ?? {}),
       status: "em_andamento",
     },
@@ -173,6 +179,7 @@ export async function atualizarSessao(req: Request, res: Response) {
       ...(d.plataformaVirtual !== undefined
         ? { plataformaVirtual: d.plataformaVirtual }
         : {}),
+      ...(d.linkReuniao !== undefined ? { linkReuniao: d.linkReuniao } : {}),
       ...(d.presencas !== undefined ? { presencas: paraJson(d.presencas) } : {}),
       ...(d.resultado !== undefined ? { resultado: d.resultado } : {}),
       ...(d.termosAcordo !== undefined ? { termosAcordo: d.termosAcordo } : {}),
@@ -188,6 +195,59 @@ export async function atualizarSessao(req: Request, res: Response) {
   });
 
   return res.json({ sessao: serializarSessao(sessao) });
+}
+
+export async function listarAgenda(req: Request, res: Response) {
+  const dataParam = typeof req.query.data === "string" ? req.query.data : undefined;
+  const dataBase = dataParam && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) ? dataParam : new Date().toISOString().slice(0, 10);
+
+  const inicio = new Date(`${dataBase}T00:00:00.000Z`);
+  const fim = new Date(`${dataBase}T00:00:00.000Z`);
+  fim.setUTCDate(fim.getUTCDate() + 1);
+
+  const sessoes = await prisma.sessao.findMany({
+    where: {
+      processo: { usuarioId: req.usuario!.id },
+      dataSessao: { gte: inicio, lt: fim },
+    },
+    include: {
+      processo: { include: { partes: true } },
+      modelo: true,
+    },
+    orderBy: { horarioInicio: "asc" },
+  });
+
+  return res.json({ data: dataBase, sessoes: sessoes.map(serializarSessao) });
+}
+
+export async function enviarEvidencia(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  const sessao = await carregarSessaoCompleta(id, req.usuario!.id);
+  if (!sessao) {
+    if (req.file) fs.unlink(req.file.path, () => {});
+    return res.status(404).json({ erro: "Sessão não encontrada." });
+  }
+  if (!req.file) return res.status(400).json({ erro: "Nenhuma imagem enviada." });
+
+  if (sessao.evidenciaPath) {
+    fs.unlink(path.join(EVIDENCIAS_DIR, path.basename(sessao.evidenciaPath)), () => {});
+  }
+
+  const evidenciaPath = `evidencias/${req.file.filename}`;
+  const atualizado = await prisma.sessao.update({ where: { id }, data: { evidenciaPath } });
+  return res.json({ sessao: serializarSessao(atualizado) });
+}
+
+export async function removerEvidencia(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  const sessao = await carregarSessaoCompleta(id, req.usuario!.id);
+  if (!sessao) return res.status(404).json({ erro: "Sessão não encontrada." });
+
+  if (sessao.evidenciaPath) {
+    fs.unlink(path.join(EVIDENCIAS_DIR, path.basename(sessao.evidenciaPath)), () => {});
+  }
+  const atualizado = await prisma.sessao.update({ where: { id }, data: { evidenciaPath: null } });
+  return res.json({ sessao: serializarSessao(atualizado) });
 }
 
 export async function obterTermoMontado(req: Request, res: Response) {

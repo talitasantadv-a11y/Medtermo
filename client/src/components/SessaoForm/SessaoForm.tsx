@@ -14,6 +14,7 @@ interface Props {
     local?: string;
     modalidade?: "presencial" | "virtual";
     plataformaVirtual?: string;
+    linkReuniao?: string;
     presencas?: Record<string, boolean>;
   };
   carregando?: boolean;
@@ -25,6 +26,7 @@ interface Props {
     local?: string;
     modalidade: "presencial" | "virtual";
     plataformaVirtual?: string;
+    linkReuniao?: string;
     presencas: Record<string, boolean>;
   }) => void;
 }
@@ -48,6 +50,7 @@ export function SessaoForm({ modelos, partes, valoresIniciais, carregando, onSub
   const [local, setLocal] = useState(valoresIniciais?.local || "");
   const [modalidade, setModalidade] = useState<"presencial" | "virtual">(valoresIniciais?.modalidade || "virtual");
   const [plataformaVirtual, setPlataformaVirtual] = useState(valoresIniciais?.plataformaVirtual || "Microsoft Teams");
+  const [linkReuniao, setLinkReuniao] = useState(valoresIniciais?.linkReuniao || "");
   const [presencas, setPresencas] = useState<Record<string, boolean>>(valoresIniciais?.presencas || {});
 
   const modeloSelecionado = useMemo(() => modelos.find((m) => m.id === modeloId), [modelos, modeloId]);
@@ -67,6 +70,7 @@ export function SessaoForm({ modelos, partes, valoresIniciais, carregando, onSub
       local: local || undefined,
       modalidade,
       plataformaVirtual: modalidade === "virtual" ? plataformaVirtual : undefined,
+      linkReuniao: modalidade === "virtual" ? linkReuniao || undefined : undefined,
       presencas,
     });
   }
@@ -133,6 +137,17 @@ export function SessaoForm({ modelos, partes, valoresIniciais, carregando, onSub
           <div>
             <label className="label">Local</label>
             <input className="input" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Sala / CEJUSC" />
+          </div>
+        )}
+        {modalidade === "virtual" && (
+          <div>
+            <label className="label">Link da videochamada</label>
+            <input
+              className="input"
+              value={linkReuniao}
+              onChange={(e) => setLinkReuniao(e.target.value)}
+              placeholder="https://meet.google.com/... ou https://teams.microsoft.com/..."
+            />
           </div>
         )}
       </div>
